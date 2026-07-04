@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+.env.local
+
+# Saved ML models (too large for GitHub)
+saved_models/*.pkl
+saved_models/*.pt
+saved_models/*.h5
+saved_models/*.joblib
+
+# Keep the directory structure
+!saved_models/.gitkeep
+!saved_data/.gitkeep
+
+# Logs
+logs/*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data files (generated)
+saved_data/*.json
+saved_data/*.csv

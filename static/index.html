@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NSE Stock Predictor — AI Trading Intelligence</title>
+    <meta name="description" content="Professional-grade AI-powered stock prediction dashboard for NSE Indian market">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- ═══════════ SIDEBAR ═══════════ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <svg viewBox="0 0 32 32" fill="none"><path d="M4 24L10 14L16 18L22 8L28 12" stroke="url(#grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><defs><linearGradient id="grad" x1="4" y1="24" x2="28" y2="8"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
+            </div>
+            <div class="brand-text">
+                <h1>StockPredictor</h1>
+                <span>NSE · AI Engine</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <button class="nav-btn active" data-page="dashboard" id="nav-dashboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                Dashboard
+            </button>
+            <button class="nav-btn" data-page="indices" id="nav-indices">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><polyline points="7,14 11,10 15,13 21,6"/></svg>
+                Indices
+            </button>
+            <button class="nav-btn" data-page="predict" id="nav-predict">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/><polyline points="16,7 22,7 22,13"/></svg>
+                Predict
+            </button>
+            <button class="nav-btn" data-page="scanner" id="nav-scanner">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                Scanner
+            </button>
+            <button class="nav-btn" data-page="backtest" id="nav-backtest">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+                Backtest
+            </button>
+            <button class="nav-btn" data-page="watchlist" id="nav-watchlist">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                Watchlist
+            </button>
+            <button class="nav-btn" data-page="recommendations" id="nav-recommendations">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9c1.48 0 2.87.36 4.1.99"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                Recommendations
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="status-badge" id="api-status">
+                <span class="status-dot"></span>
+                <span>Checking...</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ═══════════ MAIN CONTENT ═══════════ -->
+    <main class="main-content">
+        <!-- HEADER -->
+        <header class="top-bar">
+            <div class="search-container">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="text" id="global-search" placeholder="Search stock (e.g. RELIANCE, TCS, INFY)" autocomplete="off">
+                <kbd class="search-kbd">Enter</kbd>
+            </div>
+            <div class="top-bar-right">
+                <div class="clock" id="clock"></div>
+            </div>
+        </header>
+
+        <!-- PAGE: DASHBOARD -->
+        <section class="page active" id="page-dashboard">
+            <div class="page-header">
+                <h2>Dashboard</h2>
+                <p class="subtitle">System overview and quick actions</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card accent-indigo">
+                    <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/></svg></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Models Loaded</span>
+                        <span class="stat-value" id="stat-models">—</span>
+                    </div>
+                </div>
+                <div class="stat-card accent-emerald">
+                    <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/></svg></div>
+                    <div class="stat-info">
+                        <span class="stat-label">API Status</span>
+                        <span class="stat-value" id="stat-api">—</span>
+                    </div>
+                </div>
+                <div class="stat-card accent-amber">
+                    <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Watchlist</span>
+                        <span class="stat-value">15 Stocks</span>
+                    </div>
+                </div>
+                <div class="stat-card accent-rose">
+                    <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                    <div class="stat-info">
+                        <span class="stat-label">Risk Engine</span>
+                        <span class="stat-value">Active</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="card quick-predict-card">
+                    <h3>⚡ Quick Predict</h3>
+                    <p>Enter a stock symbol and get an instant AI prediction</p>
+                    <div class="quick-predict-form">
+                        <input type="text" id="quick-predict-input" placeholder="e.g. RELIANCE">
+                        <button class="btn btn-primary" id="quick-predict-btn">Predict</button>
+                    </div>
+                    <div id="quick-predict-result" class="prediction-result hidden"></div>
+                </div>
+                <div class="card">
+                    <h3>🚀 Quick Actions</h3>
+                    <div class="quick-actions">
+                        <button class="action-btn" onclick="navigate('recommendations'); loadRecommendations();">
+                            <span class="action-emoji">🏆</span>
+                            <span>AI Recommendations</span>
+                        </button>
+                        <button class="action-btn" onclick="navigate('scanner')">
+                            <span class="action-emoji">🔍</span>
+                            <span>Scan NIFTY50</span>
+                        </button>
+                        <button class="action-btn" onclick="navigate('watchlist')">
+                            <span class="action-emoji">⭐</span>
+                            <span>View Watchlist</span>
+                        </button>
+                        <button class="action-btn" onclick="navigate('backtest')">
+                            <span class="action-emoji">📊</span>
+                            <span>Run Backtest</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE: INDICES -->
+        <section class="page" id="page-indices">
+            <div class="page-header">
+                <h2>📈 Index Predictions</h2>
+                <p class="subtitle">NIFTY 50 & BANK NIFTY — AI prediction with live price chart</p>
+            </div>
+
+            <div class="index-panels">
+                <!-- NIFTY 50 -->
+                <div class="index-panel" id="nifty-panel">
+                    <div class="index-panel-header">
+                        <div>
+                            <h3>NIFTY 50</h3>
+                            <span class="index-ticker">^NSEI</span>
+                        </div>
+                        <button class="btn btn-primary" id="load-nifty-btn" onclick="loadIndex('NIFTY', 'nifty')">Load</button>
+                    </div>
+                    <div id="nifty-loading" class="loading-container hidden"><div class="spinner"></div><p>Loading NIFTY data...</p></div>
+                    <div id="nifty-content" class="index-content hidden">
+                        <div class="index-price-row" id="nifty-price-row"></div>
+                        <div class="index-chart-container">
+                            <canvas id="nifty-chart" width="600" height="280"></canvas>
+                        </div>
+                        <div class="index-prediction" id="nifty-prediction"></div>
+                        <div class="index-levels" id="nifty-levels"></div>
+                    </div>
+                </div>
+
+                <!-- BANK NIFTY -->
+                <div class="index-panel" id="banknifty-panel">
+                    <div class="index-panel-header">
+                        <div>
+                            <h3>BANK NIFTY</h3>
+                            <span class="index-ticker">^NSEBANK</span>
+                        </div>
+                        <button class="btn btn-primary" id="load-banknifty-btn" onclick="loadIndex('BANKNIFTY', 'banknifty')">Load</button>
+                    </div>
+                    <div id="banknifty-loading" class="loading-container hidden"><div class="spinner"></div><p>Loading BANK NIFTY data...</p></div>
+                    <div id="banknifty-content" class="index-content hidden">
+                        <div class="index-price-row" id="banknifty-price-row"></div>
+                        <div class="index-chart-container">
+                            <canvas id="banknifty-chart" width="600" height="280"></canvas>
+                        </div>
+                        <div class="index-prediction" id="banknifty-prediction"></div>
+                        <div class="index-levels" id="banknifty-levels"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE: PREDICT -->
+        <section class="page" id="page-predict">
+            <div class="page-header">
+                <h2>Stock Prediction</h2>
+                <p class="subtitle">AI-powered short-term price movement prediction (10-15 min)</p>
+            </div>
+            <div class="predict-container">
+                <div class="card predict-input-card">
+                    <h3>Enter Stock Symbol</h3>
+                    <div class="predict-form">
+                        <input type="text" id="predict-input" placeholder="e.g. RELIANCE, TCS, INFY, HDFCBANK">
+                        <button class="btn btn-primary btn-lg" id="predict-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/></svg>
+                            Analyze
+                        </button>
+                    </div>
+                    <div class="popular-stocks">
+                        <span class="label">Popular:</span>
+                        <button class="chip" onclick="predictStock('RELIANCE')">RELIANCE</button>
+                        <button class="chip" onclick="predictStock('TCS')">TCS</button>
+                        <button class="chip" onclick="predictStock('INFY')">INFY</button>
+                        <button class="chip" onclick="predictStock('HDFCBANK')">HDFCBANK</button>
+                        <button class="chip" onclick="predictStock('SBIN')">SBIN</button>
+                        <button class="chip" onclick="predictStock('ITC')">ITC</button>
+                        <button class="chip" onclick="predictStock('BAJFINANCE')">BAJFINANCE</button>
+                        <button class="chip" onclick="predictStock('TATAMOTORS')">TATAMOTORS</button>
+                    </div>
+                </div>
+                <div id="predict-loading" class="loading-container hidden">
+                    <div class="spinner"></div>
+                    <p>Analyzing market data with AI ensemble...</p>
+                </div>
+                <div id="predict-result" class="hidden"></div>
+            </div>
+        </section>
+
+        <!-- PAGE: SCANNER -->
+        <section class="page" id="page-scanner">
+            <div class="page-header">
+                <h2>Stock Scanner</h2>
+                <p class="subtitle">Scan NIFTY50 for volume spikes, breakouts, and momentum signals</p>
+            </div>
+            <div class="scanner-controls">
+                <button class="btn btn-primary btn-lg" id="scan-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    Scan NIFTY50
+                </button>
+            </div>
+            <div id="scan-loading" class="loading-container hidden">
+                <div class="spinner"></div>
+                <p>Scanning 50 stocks for opportunities...</p>
+            </div>
+            <div id="scan-results" class="hidden"></div>
+        </section>
+
+        <!-- PAGE: BACKTEST -->
+        <section class="page" id="page-backtest">
+            <div class="page-header">
+                <h2>Backtesting</h2>
+                <p class="subtitle">Simulate trading strategy on historical data</p>
+            </div>
+            <div class="card backtest-input-card">
+                <h3>Configure Backtest</h3>
+                <div class="backtest-form">
+                    <input type="text" id="backtest-input" placeholder="Stock symbol (e.g. RELIANCE)">
+                    <button class="btn btn-primary btn-lg" id="backtest-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg>
+                        Run Backtest
+                    </button>
+                </div>
+            </div>
+            <div id="backtest-loading" class="loading-container hidden">
+                <div class="spinner"></div>
+                <p>Simulating strategy on historical data...</p>
+            </div>
+            <div id="backtest-results" class="hidden"></div>
+        </section>
+
+        <!-- PAGE: WATCHLIST -->
+        <section class="page" id="page-watchlist">
+            <div class="page-header">
+                <h2>Watchlist Predictions</h2>
+                <p class="subtitle">AI predictions for your watchlist stocks</p>
+            </div>
+            <div class="scanner-controls">
+                <button class="btn btn-primary btn-lg" id="watchlist-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    Load Watchlist Predictions
+                </button>
+            </div>
+            <div id="watchlist-loading" class="loading-container hidden">
+                <div class="spinner"></div>
+                <p>Analyzing watchlist stocks...</p>
+            </div>
+            <div id="watchlist-results" class="hidden"></div>
+        </section>
+
+        <!-- PAGE: RECOMMENDATIONS -->
+        <section class="page" id="page-recommendations">
+            <div class="page-header">
+                <h2>🏆 AI Stock Recommendations</h2>
+                <p class="subtitle">Top stocks to watch — scanner signals combined with ML predictions, ranked by composite score</p>
+            </div>
+            <div class="scanner-controls">
+                <button class="btn btn-primary btn-lg" id="recommendations-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+                    Get AI Recommendations
+                </button>
+                <span style="margin-left:12px;font-size:13px;color:var(--text-muted)">Scans NIFTY50 + runs ML predictions on top movers</span>
+            </div>
+            <div id="recommendations-loading" class="loading-container hidden">
+                <div class="spinner"></div>
+                <p>Scanning market and running AI analysis on top picks...</p>
+                <p style="font-size:12px;color:var(--text-muted)">This may take 30-60 seconds</p>
+            </div>
+            <div id="recommendations-results" class="hidden"></div>
+        </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
