@@ -199,7 +199,7 @@ ALERT_INTERVAL_SEC = 60          # Seconds between alert checks
 # API Server
 # ──────────────────────────────────────────────────────────────
 API_HOST = "0.0.0.0"
-API_PORT = 8000
+API_PORT = int(os.getenv("PORT", 8000))
 
 # ──────────────────────────────────────────────────────────────
 # Market Hours (IST)

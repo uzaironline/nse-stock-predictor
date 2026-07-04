@@ -24,11 +24,9 @@ env/
 .env
 .env.local
 
-# Saved ML models (too large for GitHub)
-saved_models/*.pkl
-saved_models/*.pt
-saved_models/*.h5
-saved_models/*.joblib
+# Saved ML models — included since they're small (~8MB)
+# saved_models/*.pkl
+# saved_models/*.pt
 
 # Keep the directory structure
 !saved_models/.gitkeep
