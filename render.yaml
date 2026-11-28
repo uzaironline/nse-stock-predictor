@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: nse-stock-predictor
+    name: whitelamp
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
