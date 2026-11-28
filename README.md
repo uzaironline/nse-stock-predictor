@@ -134,9 +134,24 @@ All hyperparameters and settings are centralized in [`config/settings.py`](confi
 
 ## 📋 Requirements
 
-- Python 3.10+
+- Python 3.10–3.12 (Python 3.12 is recommended)
 - ~2GB RAM for model training
 - Internet connection for live data
+
+### Windows setup
+
+Create an isolated environment with a supported Python version instead of using Python 3.13+:
+
+```powershell
+py -3.12 -m venv .venv
+.\\.venv\\Scripts\\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+If importing pandas fails with `An Application Control policy has blocked this file`, contact your
+organization's IT administrator or add the project virtual environment's package DLLs to the
+approved Application Control policy. Python dependencies should not be bypassed or disabled.
 
 ---
 
