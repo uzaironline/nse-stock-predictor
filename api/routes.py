@@ -7,7 +7,13 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel as PydanticModel
 
-from config.settings import DEFAULT_WATCHLIST
+from config.settings import (
+    DEFAULT_INTERVAL,
+    DEFAULT_WATCHLIST,
+    NIFTY50_SYMBOLS,
+    RECENT_DATA_PERIOD,
+    get_symbol_model_dir,
+)
 from utils.logger import system_logger
 
 router = APIRouter()
@@ -40,18 +46,32 @@ class ScanResult(PydanticModel):
 class HealthResponse(PydanticModel):
     status: str
     models_loaded: bool
+    trained_stocks: int
+    total_stocks: int
     version: str
 
 
 # ── Endpoints ────────────────────────────────────────────────
 
 @router.get("/health", response_model=HealthResponse)
-async def health_check(request: Request):
-    """Check API health and model status."""
-    engine = getattr(request.app.state, "ensemble_engine", None)
+async def health_check():
+    """Check API health and count complete per-stock model sets."""
+    model_files = (
+        "xgboost_model.pkl",
+        "lightgbm_model.pkl",
+        "lstm_model.pt",
+        "scaler.pkl",
+        "feature_columns.pkl",
+    )
+    trained_stocks = sum(
+        all((get_symbol_model_dir(symbol) / name).is_file() for name in model_files)
+        for symbol in NIFTY50_SYMBOLS
+    )
     return HealthResponse(
         status="healthy",
-        models_loaded=engine is not None and bool(engine.models),
+        models_loaded=trained_stocks > 0,
+        trained_stocks=trained_stocks,
+        total_stocks=len(NIFTY50_SYMBOLS),
         version="1.0.0",
     )
 
@@ -244,8 +264,10 @@ async def index_prediction(symbol: str, request: Request):
 
         fetcher = DataFetcher()
 
-        # Fetch 5 days of 5-min data for the chart
-        df = fetcher.fetch_historical(ticker, period="5d", interval="5m")
+        # Fetch recent data for the chart
+        df = fetcher.fetch_historical(
+            ticker, period=RECENT_DATA_PERIOD, interval=DEFAULT_INTERVAL
+        )
         if df.empty:
             raise ValueError(f"No data for {ticker}")
 

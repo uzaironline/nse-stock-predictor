@@ -6,6 +6,7 @@ are centralized here. Override via environment variables where noted.
 """
 
 import os
+import re
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -23,6 +24,18 @@ LOG_DIR = BASE_DIR / "logs"
 for d in [DATA_DIR, MODEL_DIR, LOG_DIR]:
     d.mkdir(parents=True, exist_ok=True)
 
+
+def get_symbol_model_dir(symbol: str) -> Path:
+    """Return a filesystem-safe model directory for an NSE symbol."""
+    normalized = symbol.strip().upper()
+    if normalized.endswith(".NS"):
+        normalized = normalized[:-3]
+    slug = re.sub(r"[^A-Z0-9_-]", "_", normalized)
+    if not slug:
+        raise ValueError("Stock symbol must contain at least one alphanumeric character")
+    return MODEL_DIR / "stocks" / slug
+
+
 # ──────────────────────────────────────────────────────────────
 # Stock Universe (NSE)
 # ──────────────────────────────────────────────────────────────
@@ -30,17 +43,8 @@ DEFAULT_WATCHLIST = [
     "RELIANCE.NS",
     "TCS.NS",
     "INFY.NS",
-    "HDFCBANK.NS",
-    "ICICIBANK.NS",
-    "HINDUNILVR.NS",
-    "SBIN.NS",
     "BHARTIARTL.NS",
-    "KOTAKBANK.NS",
-    "ITC.NS",
-    "LT.NS",
-    "AXISBANK.NS",
     "WIPRO.NS",
-    "BAJFINANCE.NS",
     "MARUTI.NS",
 ]
 
@@ -62,8 +66,9 @@ NIFTY50_SYMBOLS = [
 # ──────────────────────────────────────────────────────────────
 # Data Settings
 # ──────────────────────────────────────────────────────────────
-DEFAULT_INTERVAL = "5m"           # Candle interval: 1m, 5m, 15m
-DEFAULT_PERIOD = "60d"            # Historical data lookback (yfinance max for intraday)
+DEFAULT_INTERVAL = "5m"           # Default candle interval for training, prediction, and backtesting
+DEFAULT_PERIOD = "60d"            # Default training/backtest lookback (Yahoo Finance 5m history limit)
+RECENT_DATA_PERIOD = "5d"         # Recent history fetched for predictions and scanning
 LIVE_POLL_INTERVAL_SEC = 30       # How often to poll for live data
 
 # ──────────────────────────────────────────────────────────────
@@ -86,7 +91,7 @@ VOLUME_SMA_PERIOD = 20
 # ──────────────────────────────────────────────────────────────
 # Price change threshold for UP/DOWN classification
 # If abs(pct_change) < threshold → SIDEWAYS
-PREDICTION_HORIZON = 3           # Number of future candles (3 × 5m = 15 min)
+PREDICTION_HORIZON = 3           # Number of future candles (15 min at the default 5m interval)
 SIDEWAYS_THRESHOLD = 0.002       # 0.2% threshold for sideways classification
 
 # Label encoding

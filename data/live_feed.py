@@ -11,7 +11,7 @@ from typing import Callable, Optional
 import pandas as pd
 
 from data.fetcher import DataFetcher
-from config.settings import LIVE_POLL_INTERVAL_SEC
+from config.settings import DEFAULT_INTERVAL, LIVE_POLL_INTERVAL_SEC
 from utils.logger import system_logger
 
 
@@ -33,7 +33,7 @@ class LiveFeed:
     def __init__(
         self,
         symbols: list[str],
-        interval: str = "5m",
+        interval: str = DEFAULT_INTERVAL,
         poll_interval: int = LIVE_POLL_INTERVAL_SEC,
     ):
         self.symbols = symbols

@@ -42,8 +42,10 @@ async function checkHealth() {
             badge.querySelector('span:last-child').textContent = 'System Online';
             statApi.textContent = 'Online';
             statApi.style.color = '#10b981';
-            statModels.textContent = data.models_loaded ? '3 Active' : 'None';
-            statModels.style.color = data.models_loaded ? '#10b981' : '#f59e0b';
+            const trainedStocks = data.trained_stocks ?? (data.models_loaded ? 1 : 0);
+            const totalStocks = data.total_stocks ?? trainedStocks;
+            statModels.textContent = `${trainedStocks}/${totalStocks}`;
+            statModels.style.color = trainedStocks > 0 ? '#10b981' : '#f59e0b';
         }
     } catch {
         const badge = document.getElementById('api-status');

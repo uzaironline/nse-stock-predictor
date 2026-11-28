@@ -15,7 +15,9 @@ import pandas as pd
 
 from config.settings import (
     ADX_TREND_THRESHOLD,
+    DEFAULT_INTERVAL,
     NIFTY50_SYMBOLS,
+    RECENT_DATA_PERIOD,
     VOLATILITY_BREAKOUT_FACTOR,
     VOLUME_SPIKE_THRESHOLD,
 )
@@ -42,8 +44,8 @@ class StockScanner:
 
     def scan(
         self,
-        period: str = "5d",
-        interval: str = "5m",
+        period: str = RECENT_DATA_PERIOD,
+        interval: str = DEFAULT_INTERVAL,
     ) -> list[dict]:
         """
         Scan all symbols and return ranked opportunities.

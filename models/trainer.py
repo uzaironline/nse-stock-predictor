@@ -12,7 +12,14 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
-from config.settings import LOOKBACK_WINDOW, MODEL_DIR
+from config.settings import (
+    DEFAULT_INTERVAL,
+    DEFAULT_PERIOD,
+    LOOKBACK_WINDOW,
+    MODEL_DIR,
+    NIFTY50_SYMBOLS,
+    get_symbol_model_dir,
+)
 from data.fetcher import DataFetcher
 from data.preprocessor import DataPreprocessor
 from features.pipeline import FeaturePipeline
@@ -54,7 +61,10 @@ class ModelTrainer:
     # ── Data Preparation ─────────────────────────────────────
 
     def prepare_data(
-        self, symbol: str, period: str = "60d", interval: str = "5m"
+        self,
+        symbol: str,
+        period: str = DEFAULT_PERIOD,
+        interval: str = DEFAULT_INTERVAL,
     ) -> tuple[pd.DataFrame, list[str]]:
         """
         Fetch, preprocess, and feature-engineer data for a symbol.
@@ -123,7 +133,11 @@ class ModelTrainer:
     # ── Train Individual Model ───────────────────────────────
 
     def train_model(
-        self, model: BaseModel, splits: dict, save: bool = True
+        self,
+        model: BaseModel,
+        splits: dict,
+        save: bool = True,
+        model_dir: Path = MODEL_DIR,
     ) -> dict:
         """
         Train a single model and optionally save to disk.
@@ -154,9 +168,9 @@ class ModelTrainer:
                 metrics["test_accuracy"] = float(test_acc)
 
         if save:
-            model_path = MODEL_DIR / f"{model.name}_model.pkl"
+            model_path = model_dir / f"{model.name}_model.pkl"
             if model.name == "lstm":
-                model_path = MODEL_DIR / f"{model.name}_model.pt"
+                model_path = model_dir / f"{model.name}_model.pt"
             model.save(model_path)
 
         return metrics
@@ -166,8 +180,8 @@ class ModelTrainer:
     def train_all(
         self,
         symbol: str,
-        period: str = "60d",
-        interval: str = "5m",
+        period: str = DEFAULT_PERIOD,
+        interval: str = DEFAULT_INTERVAL,
     ) -> dict:
         """
         Full training pipeline for all models on a single symbol.
@@ -177,29 +191,58 @@ class ModelTrainer:
         """
         df, feature_cols = self.prepare_data(symbol, period, interval)
         splits = self.split_data(df, feature_cols)
+        model_dir = get_symbol_model_dir(symbol)
+        model_dir.mkdir(parents=True, exist_ok=True)
 
         # Save scaler for inference
         import joblib
-        scaler_path = MODEL_DIR / "scaler.pkl"
+        scaler_path = model_dir / "scaler.pkl"
         joblib.dump(self.scaler, scaler_path)
 
         # Save feature column names
-        cols_path = MODEL_DIR / "feature_columns.pkl"
+        cols_path = model_dir / "feature_columns.pkl"
         joblib.dump(feature_cols, cols_path)
 
         results = {}
 
         # XGBoost
         xgb_model = XGBoostModel()
-        results["xgboost"] = self.train_model(xgb_model, splits)
+        results["xgboost"] = self.train_model(xgb_model, splits, model_dir=model_dir)
 
         # LightGBM
         lgbm_model = LightGBMModel()
-        results["lightgbm"] = self.train_model(lgbm_model, splits)
+        results["lightgbm"] = self.train_model(lgbm_model, splits, model_dir=model_dir)
 
         # LSTM
         lstm_model = LSTMModel()
-        results["lstm"] = self.train_model(lstm_model, splits)
+        results["lstm"] = self.train_model(lstm_model, splits, model_dir=model_dir)
 
-        system_logger.info("All models trained. Results: %s", results)
+        system_logger.info(
+            "All models trained for %s. Results: %s", symbol, results
+        )
+        return results
+
+    def train_universe(
+        self,
+        symbols: Optional[list[str]] = None,
+        period: str = DEFAULT_PERIOD,
+        interval: str = DEFAULT_INTERVAL,
+    ) -> dict[str, dict]:
+        """Train and save an independent ensemble for each requested stock."""
+        if symbols is None:
+            symbols = NIFTY50_SYMBOLS
+        if not symbols:
+            raise ValueError("At least one stock symbol is required")
+
+        results = {}
+        for symbol in symbols:
+            try:
+                results[symbol] = self.train_all(
+                    symbol=symbol,
+                    period=period,
+                    interval=interval,
+                )
+            except Exception as exc:
+                system_logger.exception("Training failed for %s", symbol)
+                results[symbol] = {"error": str(exc)}
         return results

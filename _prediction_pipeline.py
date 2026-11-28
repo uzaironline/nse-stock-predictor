@@ -10,11 +10,15 @@ Telegram bot, and CLI.
 
 from typing import Optional, Tuple
 
-import joblib
 import numpy as np
 import pandas as pd
 
-from config.settings import MODEL_DIR
+from config.settings import (
+    DEFAULT_INTERVAL,
+    DEFAULT_PERIOD,
+    RECENT_DATA_PERIOD,
+    get_symbol_model_dir,
+)
 from data.fetcher import DataFetcher
 from data.preprocessor import DataPreprocessor
 from ensemble.decision_engine import DecisionEngine
@@ -41,28 +45,23 @@ class PredictionPipeline:
         self.feature_pipeline = FeaturePipeline()
         self.decision_engine = DecisionEngine()
         self.risk_manager = RiskManager()
+        self._provided_ensemble = (
+            ensemble_engine if ensemble_engine and ensemble_engine.models else None
+        )
 
-        # Ensemble engine — use provided or load from disk
-        if ensemble_engine and ensemble_engine.models:
-            self.ensemble = ensemble_engine
-        else:
-            self.ensemble = EnsembleEngine()
-            try:
-                self.ensemble.load_models()
-            except Exception as exc:
-                system_logger.warning("Could not load models: %s", exc)
+    def _load_model_artifacts(self, symbol: str):
+        """Load the model, scaler, and feature list trained for this symbol."""
+        if self._provided_ensemble is not None:
+            return (
+                self._provided_ensemble,
+                self._provided_ensemble.scaler,
+                self._provided_ensemble.feature_columns,
+            )
 
-        # Load scaler
-        self.scaler = None
-        scaler_path = MODEL_DIR / "scaler.pkl"
-        if scaler_path.exists():
-            self.scaler = joblib.load(scaler_path)
-
-        # Load feature columns
-        self.feature_columns = None
-        cols_path = MODEL_DIR / "feature_columns.pkl"
-        if cols_path.exists():
-            self.feature_columns = joblib.load(cols_path)
+        model_dir = get_symbol_model_dir(symbol)
+        ensemble = EnsembleEngine()
+        ensemble.load_models(model_dir=model_dir)
+        return ensemble, ensemble.scaler, ensemble.feature_columns
 
     def predict_single(self, symbol: str) -> dict:
         """
@@ -80,7 +79,9 @@ class PredictionPipeline:
             Enriched decision dict with all fields.
         """
         # 1. Fetch latest data
-        df = self.fetcher.fetch_historical(symbol, period="5d", interval="5m")
+        df = self.fetcher.fetch_historical(
+            symbol, period=RECENT_DATA_PERIOD, interval=DEFAULT_INTERVAL
+        )
         if df.empty:
             raise ValueError(f"No data available for {symbol}")
 
@@ -93,11 +94,13 @@ class PredictionPipeline:
                 f"Insufficient data for {symbol} after feature generation ({len(df)} rows)"
             )
 
+        ensemble, scaler, feature_columns = self._load_model_artifacts(symbol)
+
         # Get feature columns
-        if self.feature_columns:
+        if feature_columns:
             # Use saved feature columns (same as training)
-            available = [c for c in self.feature_columns if c in df.columns]
-            missing = [c for c in self.feature_columns if c not in df.columns]
+            available = [c for c in feature_columns if c in df.columns]
+            missing = [c for c in feature_columns if c not in df.columns]
             if missing:
                 system_logger.warning("Missing features: %s", missing)
             X = df[available].values
@@ -106,18 +109,18 @@ class PredictionPipeline:
             X = df[feature_cols].values
 
         # 3. Scale features
-        if self.scaler:
+        if scaler:
             try:
-                X = self.scaler.transform(X)
+                X = scaler.transform(X)
             except Exception as exc:
                 system_logger.warning("Scaler error, using raw features: %s", exc)
 
         # 4. Get ensemble probabilities
-        if not self.ensemble.models:
+        if not ensemble.models:
             # No trained models — return a basic heuristic-based prediction
             return self._heuristic_prediction(df, symbol)
 
-        proba = self.ensemble.predict_proba(X)
+        proba = ensemble.predict_proba(X)
 
         # Use the last prediction (most recent candle)
         latest_proba = proba[-1]
@@ -134,7 +137,10 @@ class PredictionPipeline:
         return decision
 
     def prepare_backtest_data(
-        self, symbol: str, period: str = "60d", interval: str = "5m"
+        self,
+        symbol: str,
+        period: str = DEFAULT_PERIOD,
+        interval: str = DEFAULT_INTERVAL,
     ) -> Tuple[pd.DataFrame, np.ndarray, np.ndarray]:
         """
         Prepare data for backtesting.
@@ -147,28 +153,28 @@ class PredictionPipeline:
         df = self.feature_pipeline.generate(df)
         df.dropna(inplace=True)
 
-        if self.feature_columns:
-            available = [c for c in self.feature_columns if c in df.columns]
+        ensemble, scaler, feature_columns = self._load_model_artifacts(symbol)
+
+        if feature_columns:
+            available = [c for c in feature_columns if c in df.columns]
             X = df[available].values
         else:
             feature_cols = self.feature_pipeline.get_feature_columns(df)
             X = df[feature_cols].values
 
-        if self.scaler:
-            X = self.scaler.transform(X)
+        if scaler:
+            X = scaler.transform(X)
 
-        if self.ensemble.models:
-            proba = self.ensemble.predict_proba(X)
-            predictions = proba.argmax(axis=1)
+        if not ensemble.models:
+            raise RuntimeError(f"No trained models found for {symbol}")
 
-            # Align df to match proba length (LSTM lookback truncation)
-            if len(proba) < len(df):
-                offset = len(df) - len(proba)
-                df = df.iloc[offset:].reset_index(drop=True)
-        else:
-            # No models trained — use random baseline
-            predictions = np.random.randint(0, 3, size=len(df))
-            proba = np.full((len(df), 3), 1 / 3)
+        proba = ensemble.predict_proba(X)
+        predictions = proba.argmax(axis=1)
+
+        # Align df to match proba length (LSTM lookback truncation)
+        if len(proba) < len(df):
+            offset = len(df) - len(proba)
+            df = df.iloc[offset:].reset_index(drop=True)
 
         return df, predictions, proba
 

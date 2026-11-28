@@ -17,17 +17,8 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load models on startup, cleanup on shutdown."""
-    system_logger.info("API server starting — loading models...")
-    try:
-        from ensemble.ensemble_engine import EnsembleEngine
-        engine = EnsembleEngine()
-        engine.load_models()
-        app.state.ensemble_engine = engine
-        system_logger.info("Models loaded successfully")
-    except Exception as exc:
-        system_logger.warning("Could not load models on startup: %s", exc)
-        app.state.ensemble_engine = None
+    """Start the API; per-stock models are loaded when requested."""
+    system_logger.info("API server starting — per-stock models load on demand")
     yield
     system_logger.info("API server shutting down")
 

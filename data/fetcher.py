@@ -11,6 +11,7 @@ from typing import Optional
 import pandas as pd
 import yfinance as yf
 
+from config.settings import DEFAULT_INTERVAL, DEFAULT_PERIOD
 from utils.logger import system_logger
 
 # Maximum retries on transient failures
@@ -31,8 +32,8 @@ class DataFetcher:
     def fetch_historical(
         self,
         symbol: str,
-        period: str = "60d",
-        interval: str = "5m",
+        period: str = DEFAULT_PERIOD,
+        interval: str = DEFAULT_INTERVAL,
     ) -> pd.DataFrame:
         """
         Download historical candle data.
@@ -90,7 +91,9 @@ class DataFetcher:
             f"Failed to fetch data for {symbol} after {_MAX_RETRIES} retries"
         )
 
-    def fetch_latest(self, symbol: str, interval: str = "5m") -> pd.DataFrame:
+    def fetch_latest(
+        self, symbol: str, interval: str = DEFAULT_INTERVAL
+    ) -> pd.DataFrame:
         """
         Fetch the most recent trading day's data (used for live predictions).
 
@@ -102,8 +105,8 @@ class DataFetcher:
     def fetch_multiple(
         self,
         symbols: list[str],
-        period: str = "60d",
-        interval: str = "5m",
+        period: str = DEFAULT_PERIOD,
+        interval: str = DEFAULT_INTERVAL,
     ) -> dict[str, pd.DataFrame]:
         """
         Fetch data for multiple symbols.

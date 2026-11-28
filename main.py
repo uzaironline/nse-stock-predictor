@@ -4,6 +4,7 @@ NSE Stock Predictor — Main Entry Point
 
 CLI interface for all system operations:
   python main.py train       RELIANCE    — Train models on a stock
+  python main.py train-universe           — Train one ensemble per NIFTY50 stock
   python main.py predict     RELIANCE    — Get prediction
   python main.py scan                    — Scan for opportunities
   python main.py backtest    RELIANCE    — Run backtest
@@ -15,6 +16,13 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+from config.settings import (
+    DEFAULT_INTERVAL,
+    DEFAULT_PERIOD,
+    NIFTY50_SYMBOLS,
+    get_symbol_model_dir,
+)
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -56,7 +64,42 @@ def cmd_train(args):
             else:
                 print(f"    {k}: {v}")
     print("=" * 60)
-    print("\nModels saved to:", Path("saved_models").resolve())
+    print("\nModels saved to:", get_symbol_model_dir(symbol).resolve())
+
+
+def cmd_train_universe(args):
+    """Train independent models for every configured NIFTY50 stock."""
+    from models.trainer import ModelTrainer
+
+    trainer = ModelTrainer()
+    results = trainer.train_universe(
+        symbols=NIFTY50_SYMBOLS,
+        period=args.period,
+        interval=args.interval,
+    )
+
+    failed = []
+    print("\n" + "=" * 60)
+    print("NIFTY50 TRAINING RESULTS")
+    print("=" * 60)
+    for symbol, metrics in results.items():
+        if "error" in metrics:
+            failed.append(symbol)
+            print(f"\n  {symbol}: FAILED — {metrics['error']}")
+            continue
+
+        print(f"\n  {symbol}:")
+        for model_name, model_metrics in metrics.items():
+            test_accuracy = model_metrics.get("test_accuracy")
+            if test_accuracy is not None:
+                print(f"    {model_name}: test accuracy {test_accuracy:.4f}")
+            else:
+                print(f"    {model_name}: trained")
+    print("=" * 60)
+    print(f"\nTrained: {len(results) - len(failed)}/{len(results)}")
+    if failed:
+        print("Failed: " + ", ".join(failed))
+        sys.exit(1)
 
 
 def cmd_predict(args):
@@ -186,8 +229,26 @@ def main():
     # ── train ─────────────────────────────────────────────
     p_train = subparsers.add_parser("train", help="Train models on a stock")
     p_train.add_argument("symbol", help="Stock symbol (e.g. RELIANCE)")
-    p_train.add_argument("--period", default="60d", help="Data period (default: 60d)")
-    p_train.add_argument("--interval", default="5m", help="Candle interval (default: 5m)")
+    p_train.add_argument(
+        "--period", default=DEFAULT_PERIOD, help=f"Data period (default: {DEFAULT_PERIOD})"
+    )
+    p_train.add_argument(
+        "--interval",
+        default=DEFAULT_INTERVAL,
+        help=f"Candle interval (default: {DEFAULT_INTERVAL})",
+    )
+
+    p_universe = subparsers.add_parser(
+        "train-universe", help="Train one ensemble for each NIFTY50 stock"
+    )
+    p_universe.add_argument(
+        "--period", default=DEFAULT_PERIOD, help=f"Data period (default: {DEFAULT_PERIOD})"
+    )
+    p_universe.add_argument(
+        "--interval",
+        default=DEFAULT_INTERVAL,
+        help=f"Candle interval (default: {DEFAULT_INTERVAL})",
+    )
 
     # ── predict ───────────────────────────────────────────
     p_predict = subparsers.add_parser("predict", help="Get prediction for a stock")
@@ -199,8 +260,14 @@ def main():
     # ── backtest ──────────────────────────────────────────
     p_bt = subparsers.add_parser("backtest", help="Run backtesting")
     p_bt.add_argument("symbol", help="Stock symbol (e.g. RELIANCE)")
-    p_bt.add_argument("--period", default="60d", help="Data period (default: 60d)")
-    p_bt.add_argument("--interval", default="5m", help="Candle interval (default: 5m)")
+    p_bt.add_argument(
+        "--period", default=DEFAULT_PERIOD, help=f"Data period (default: {DEFAULT_PERIOD})"
+    )
+    p_bt.add_argument(
+        "--interval",
+        default=DEFAULT_INTERVAL,
+        help=f"Candle interval (default: {DEFAULT_INTERVAL})",
+    )
 
     # ── serve ─────────────────────────────────────────────
     p_serve = subparsers.add_parser("serve", help="Start FastAPI server")
@@ -217,6 +284,7 @@ def main():
 
     command_map = {
         "train": cmd_train,
+        "train-universe": cmd_train_universe,
         "predict": cmd_predict,
         "scan": cmd_scan,
         "backtest": cmd_backtest,

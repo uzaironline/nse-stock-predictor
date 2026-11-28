@@ -68,7 +68,11 @@ pip install -r requirements.txt
 ### 3. Train Models
 
 ```bash
+# Train one stock
 python main.py train RELIANCE
+
+# Or train a separate ensemble for every stock in the configured NIFTY50 list
+python main.py train-universe
 ```
 
 ### 4. Start the Server
@@ -86,11 +90,14 @@ Then open **http://localhost:8000** for the web dashboard and **http://localhost
 | Command | Description | Example |
 |---------|-------------|---------|
 | `train` | Train all models on a stock | `python main.py train RELIANCE` |
+| `train-universe` | Train a separate ensemble for every NIFTY50 stock | `python main.py train-universe` |
 | `predict` | Get prediction for a stock | `python main.py predict TCS` |
 | `scan` | Scan NIFTY50 for opportunities | `python main.py scan` |
 | `backtest` | Run historical backtest | `python main.py backtest INFY` |
 | `serve` | Start FastAPI web server | `python main.py serve` |
 | `bot` | Start Telegram bot | `python main.py bot` |
+
+Trained ticker-specific model files are stored under `saved_models/stocks/<ticker>/`.
 
 ---
 
@@ -111,7 +118,7 @@ Full API documentation available at `/docs` (Swagger UI) when the server is runn
 
 1. **Data Fetching** — Historical OHLCV data from Yahoo Finance (via `yfinance`)
 2. **Feature Engineering** — 40+ technical indicators including RSI, MACD, Bollinger Bands, ATR, volume microstructure, and time-based features
-3. **Model Training** — Three models trained in parallel:
+3. **Model Training** — Three models trained sequentially for each selected stock:
    - **XGBoost** — Gradient boosted trees (fast, accurate)
    - **LightGBM** — Light gradient boosting (handles large datasets)
    - **LSTM** — Deep learning for sequential pattern recognition
