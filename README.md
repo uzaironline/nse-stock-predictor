@@ -61,13 +61,17 @@ cd nse-stock-predictor
 
 ### 2. Install Dependencies
 
+On Windows, create and activate the virtual environment using the instructions in
+[Windows setup](#windows-setup). Then install the dependencies:
+
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 ### 3. Train Models
 
 ```bash
+# Run these commands from the activated project virtual environment
 # Train one stock
 python main.py train RELIANCE
 
@@ -147,14 +151,30 @@ All hyperparameters and settings are centralized in [`config/settings.py`](confi
 
 ### Windows setup
 
-Create an isolated environment with a supported Python version instead of using Python 3.13+:
+Create an isolated environment with Python 3.12.7:
 
 ```powershell
-py -3.12 -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+py -3.12.7 -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
+
+With the environment activated, retrain one ensemble for every symbol in
+`NIFTY50_SYMBOLS`:
+
+```powershell
+python main.py train-universe
+```
+
+Alternatively, run the environment's interpreter directly without activating it:
+
+```powershell
+.\.venv\Scripts\python.exe main.py train-universe
+```
+
+This uses the configured training defaults (`60d` of `5m` candles) and saves each
+stock's XGBoost, LightGBM, and LSTM models under `saved_models/stocks/<ticker>/`.
 
 If importing pandas fails with `An Application Control policy has blocked this file`, contact your
 organization's IT administrator or add the project virtual environment's package DLLs to the

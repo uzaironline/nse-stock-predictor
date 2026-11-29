@@ -41,26 +41,20 @@ def get_symbol_model_dir(symbol: str) -> Path:
 # ──────────────────────────────────────────────────────────────
 DEFAULT_WATCHLIST = [
     "RELIANCE.NS",
-    "TCS.NS",
-    "INFY.NS",
-    "BHARTIARTL.NS",
-    "WIPRO.NS",
-    "MARUTI.NS",
+    "MARICO.NS",
+    "GAIL.NS",
+    "DIVISLAB.NS",
+    "DRREDDY.NS",
+    "ASIANPAINT.NS",
 ]
 
 # NIFTY50 index for scanning
 NIFTY50_SYMBOLS = [
-    "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS",
-    "HINDUNILVR.NS", "SBIN.NS", "BHARTIARTL.NS", "KOTAKBANK.NS", "ITC.NS",
-    "LT.NS", "AXISBANK.NS", "BAJFINANCE.NS", "MARUTI.NS", "WIPRO.NS",
-    "HCLTECH.NS", "ASIANPAINT.NS", "TITAN.NS", "SUNPHARMA.NS", "ULTRACEMCO.NS",
-    "NESTLEIND.NS", "BAJAJFINSV.NS", "TATAMOTORS.NS", "NTPC.NS", "POWERGRID.NS",
-    "M&M.NS", "TECHM.NS", "TATASTEEL.NS", "ONGC.NS", "JSWSTEEL.NS",
-    "ADANIENT.NS", "ADANIPORTS.NS", "COALINDIA.NS", "GRASIM.NS", "DIVISLAB.NS",
-    "BPCL.NS", "BRITANNIA.NS", "CIPLA.NS", "DRREDDY.NS", "EICHERMOT.NS",
-    "HEROMOTOCO.NS", "HINDALCO.NS", "INDUSINDBK.NS", "APOLLOHOSP.NS",
-    "TATACONSUM.NS", "SBILIFE.NS", "HDFCLIFE.NS", "UPL.NS", "BAJAJ-AUTO.NS",
-    "SHRIRAMFIN.NS",
+    "RELIANCE.NS", "MARICO.NS",
+    "GAIL.NS", "SUNPHARMA.NS",
+    "HCLTECH.NS", "ASIANPAINT.NS",
+    "DIVISLAB.NS", "EICHERMOT.NS",
+    "DRREDDY.NS", "HEROMOTOCO.NS"
 ]
 
 # ──────────────────────────────────────────────────────────────
