@@ -173,6 +173,12 @@ Alternatively, run the environment's interpreter directly without activating it:
 .\.venv\Scripts\python.exe main.py train-universe
 ```
 
+Start the API server directly from the virtual environment without activating it:
+
+```powershell
+.\.venv\Scripts\python.exe main.py serve
+```
+
 This uses the configured training defaults (`60d` of `5m` candles) and saves each
 stock's XGBoost, LightGBM, and LSTM models under `saved_models/stocks/<ticker>/`.
 
